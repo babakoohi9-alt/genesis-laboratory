@@ -38,7 +38,7 @@ def new_world(seed=20261205):
     rng = random.Random(seed)
     agents = [_agent(i, 0, rng) for i in range(INITIAL_POPULATION)]
     return {"schema_version": 1, "seed": seed, "day": 0, "next_id": INITIAL_POPULATION,
-            "food": INITIAL_FOOD, "agents": agents, "history": [], "births_total": 0, "deaths_total": 0}
+            "food": INITIAL_FOOD, "agents": agents, "history": [], "births_total": 0, "deaths_total": 0, "frames": []}
 
 def load_world(path=STATE_FILE):
     p=Path(path)
@@ -108,6 +108,11 @@ def step(world):
             "juveniles":sum(a["age_days"]<MATURITY_DAYS for a in living),
             "mean_age_years":round(sum(a["age_days"] for a in living)/max(1,len(living))/DAYS_PER_YEAR,2)}
     world["history"].append(record)
+    world.setdefault("frames", []).append({"day":day,"creatures":[
+        {"id":a["id"],"x":round(a["x"],3),"y":round(a["y"],3),
+         "age_days":a["age_days"],"pregnant":bool(a["pregnancy"])}
+        for a in living]})
+    world["frames"]=world["frames"][-3650:]
     return record
 
 def run_days(world, days=365):
@@ -119,7 +124,7 @@ def save_world(world, state_path=STATE_FILE, snapshot_path=SNAPSHOT_FILE):
     snapshot={"schema_version":1,"day":world["day"],"year":round(world["day"]/DAYS_PER_YEAR,2),
       "food":round(world["food"],2),"population":len(world["agents"]),
       "births_total":world["births_total"],"deaths_total":world["deaths_total"],
-      "history":world["history"][-730:],
+      "history":world["history"][-730:],"frame_start_day":world["frames"][0]["day"] if world.get("frames") else world["day"],"frames":world.get("frames",[]),
       "creatures":[{k:a[k] for k in ("id","parents","generation","sex","age_days","energy","x","y","genome","pregnancy")} for a in world["agents"]]}
     Path(snapshot_path).write_text(json.dumps(snapshot,separators=(",",":")))
 
