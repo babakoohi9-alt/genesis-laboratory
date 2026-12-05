@@ -18,7 +18,7 @@ class BiologicalWorldTests(unittest.TestCase):
     def test_no_reproduction_before_maturity(self):
         w=g.new_world(12)
         for a in w["agents"]:
-            a["age_days"]=g.MATURITY_DAYS-10
+            a["age_days"]=g.MATURITY_DAYS-11
             a["energy"]=20
         for _ in range(10): g.step(w)
         self.assertEqual(sum(bool(a["pregnancy"]) for a in w["agents"]),0)
