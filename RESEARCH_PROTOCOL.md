@@ -59,4 +59,4 @@ Genesis should pursue a sustainable funding strategy so its compute, storage, re
 - No researcher may make financial commitments, submit applications, accept terms, or spend money without the Director's explicit approval.
 
 ## Claude API integration
-The optional `claude_researcher.py` script reads recent experiment records and this protocol, then requests an independent review through Anthropic's Messages API. It runs only when the GitHub Actions secret `ANTHROPIC_API_KEY` is configured.
+The optional `claude_researcher.py` script reads recent experiment records and this protocol, then requests an independent review through Anthropic's Messages API. The current GitHub Actions workflow obtains a short-lived GitHub OIDC token and exchanges it using the configured Anthropic workload-identity federation identifiers. It does not require a long-lived `ANTHROPIC_API_KEY` secret. The review is optional and may fail harmlessly when federation is not configured or unavailable.
