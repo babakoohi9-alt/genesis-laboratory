@@ -31,16 +31,15 @@ def latest_records(limit=20):
 
 
 def main():
-    # GitHub secrets can accidentally contain copied whitespace/newlines.
-    # Strip surrounding whitespace before passing the value to urllib headers.
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    # Remove whitespace accidentally introduced by mobile copy/paste or line wrapping.
+    api_key = "".join(os.environ.get("ANTHROPIC_API_KEY", "").split())
     if not api_key:
         print("Claude review skipped: ANTHROPIC_API_KEY is not configured.")
         return 0
     if not api_key.isascii() or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
         print(
-            "Claude review skipped: ANTHROPIC_API_KEY contains invalid header characters. "
-            "Update the GitHub secret with the raw API key only, without quotes or line breaks.",
+            "Claude review skipped: ANTHROPIC_API_KEY contains invalid characters. "
+            "Replace the GitHub secret with the raw Anthropic API key only.",
             file=sys.stderr,
         )
         return 1
@@ -114,10 +113,9 @@ def main():
         with urllib.request.urlopen(request, timeout=90) as response:
             result = json.loads(response.read().decode("utf-8"))
     except ValueError as error:
-        # Avoid exposing the secret while explaining local header validation failures.
         print(
-            "Claude request could not be prepared. Check that the GitHub API-key secret "
-            "contains only the raw key, with no surrounding quotes or embedded newlines. "
+            "Claude request could not be prepared. Replace the GitHub secret with the "
+            "raw Anthropic API key only. "
             f"Details: {error}",
             file=sys.stderr,
         )
