@@ -26,8 +26,9 @@ class BiologicalWorldTests(unittest.TestCase):
         w=g.new_world(13); w["food"]=0
         for a in w["agents"]: a["energy"]=1
         before=w["food"]
-        r=g.step(w)
-        self.assertLessEqual(w["food"],g.FOOD_REGEN_PER_DAY)
+        with unittest.mock.patch.object(g,"FOOD_REGEN_PER_DAY",0):
+            r=g.step(w)
+        self.assertEqual(w["food"],0)
         self.assertEqual(r["food_eaten"],0)
         self.assertGreaterEqual(before,0)
     def test_seeded_runs_are_reproducible(self):
