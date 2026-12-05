@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-LOG_FILE = Path("genesis_log.jsonl")
+SNAPSHOT_FILE = Path("world_snapshot.json")
 OUTPUT_FILE = Path("claude_review.md")
 PROTOCOL_FILE = Path("RESEARCH_PROTOCOL.md")
 API_URL = "https://api.anthropic.com/v1/messages"
@@ -18,18 +18,20 @@ TOKEN_URL = "https://api.anthropic.com/v1/oauth/token"
 API_VERSION = "2026-10-21"
 
 
-def latest_records(limit=20):
-    if not LOG_FILE.exists():
-        return []
-    lines = LOG_FILE.read_text().splitlines()
-    records = []
-    for line in lines[-limit:]:
-        try:
-            records.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return records
-
+def latest_records(limit=30):
+    """Give Claude the actual biological simulation, not the legacy log."""
+    if not SNAPSHOT_FILE.exists():
+        return {}
+    snapshot = json.loads(SNAPSHOT_FILE.read_text())
+    return {
+        "day": snapshot.get("day"),
+        "year": snapshot.get("year"),
+        "population": snapshot.get("population"),
+        "food": snapshot.get("food"),
+        "births_total": snapshot.get("births_total"),
+        "deaths_total": snapshot.get("deaths_total"),
+        "recent_daily_history": snapshot.get("history", [])[-limit:],
+    }
 
 def main():
     jwt = os.environ.get("ANTHROPIC_JWT", "").strip()
@@ -55,7 +57,7 @@ def main():
     model = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-5-5"
     records = latest_records()
     if not records:
-        print("Claude review skipped: no experiment records found.")
+        print("Claude review skipped: biological world_snapshot.json is missing or empty.")
         return 0
 
     protocol = PROTOCOL_FILE.read_text() if PROTOCOL_FILE.exists() else (
