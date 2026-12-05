@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis | Living World</title>
+<style>
+:root{color-scheme:dark;--bg:#101b19;--panel:#192925;--muted:#9ab0a6;--green:#8cda9e;--line:#30453d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef7f0;font:15px system-ui}header{padding:16px 18px;background:#14221e;border-bottom:1px solid var(--line)}h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:var(--muted)}
+main{padding:12px;max-width:1100px;margin:auto}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.metric{font-size:23px;font-weight:700;color:var(--green)}.muted{color:var(--muted);font-size:12px}
+#habitat{width:100%;height:auto;display:block;background:#1c3328;border-radius:10px;touch-action:manipulation}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.controls button{background:#28483a;color:white;border:1px solid #4c765e;border-radius:8px;padding:9px 13px;font-weight:600}.controls input{accent-color:#8cda9e;flex:1;min-width:110px}
+.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.panel h2{font-size:16px;margin:0 0 9px}.detail{line-height:1.65;min-height:110px}.history{height:130px;width:100%}#creatures{max-height:210px;overflow:auto}.creature{padding:7px;border-bottom:1px solid var(--line);cursor:pointer}.creature:hover{background:#263d34}.selected{outline:1px solid var(--green)}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}header h1{font-size:20px}}
+</style></head><body>
+<header><h1>🌱 GENESIS | Living World</h1><p>A testable artificial-life ecosystem · one tick = one biological day</p></header>
+<main>
+<div class="stats">
+<div class="card"><div class="muted">POPULATION</div><div class="metric" id="pop">…</div></div>
+<div class="card"><div class="muted">WORLD AGE</div><div class="metric" id="year">…</div></div>
+<div class="card"><div class="muted">FOOD STORE</div><div class="metric" id="food">…</div></div>
+<div class="card"><div class="muted">PREGNANCIES</div><div class="metric" id="preg">…</div></div>
+</div>
+<div class="panel"><canvas id="habitat" width="900" height="470"></canvas>
+<div class="controls"><button id="play">▶ Play</button><button id="slower">−</button><span id="speed">1 day/sec</span><button id="faster">+</button><button id="resetView">Fit view</button><span class="muted">Tap a creature to inspect it</span></div>
+<input id="timeline" type="range" min="0" max="0" value="0" aria-label="Simulation timeline"></div>
+<div class="layout" style="margin-top:10px">
+<section class="panel"><h2>Population history</h2><canvas id="chart" class="history" width="650" height="130"></canvas><div class="muted" id="totals"></div></section>
+<section class="panel"><h2>Individual creature</h2><div id="detail" class="detail muted">Select a creature in the habitat or list.</div></section>
+<section class="panel"><h2>Living creatures</h2><div id="creatures"></div></section>
+<section class="panel"><h2>Scientific notes</h2><div class="muted">Playback speed changes only how quickly days are displayed. It does not change simulation outcomes. The current snapshot is a recorded state, not a live server simulation. Food regeneration, feeding, energy costs, gestation and survival are explicit model rules.</div></section>
+</div></main>
+<script>
+let data=null,day=0,playing=false,rate=1,selected=null,timer=null;
+const $=id=>document.getElementById(id), habitat=$('habitat'),ctx=habitat.getContext('2d');
+async function load(){try{let r=await fetch('./world_snapshot.json',{cache:'no-store'});if(!r.ok)throw Error('Snapshot not found');data=await r.json();day=data.day;render();}catch(e){$('detail').textContent='No world snapshot loaded. Run genesis_life.py to create world_snapshot.json, then refresh this page.';$('pop').textContent='—';}}
+function drawWorld(){ctx.clearRect(0,0,900,470);ctx.fillStyle='#1c3328';ctx.fillRect(0,0,900,470);
+for(let i=0;i<55;i++){let x=(i*137)%900,y=(i*83)%470;ctx.fillStyle=i%3?'#294a36':'#34583d';ctx.beginPath();ctx.arc(x,y,2+(i%4),0,Math.PI*2);ctx.fill();}
+let creatures=data.creatures;for(let a of creatures){let x=a.x/100*900,y=a.y/100*470;ctx.beginPath();ctx.arc(x,y,a.id===selected?9:5,0,Math.PI*2);ctx.fillStyle=a.pregnancy?'#f1b66c':a.age_days<5475?'#75c9df':a.sex==='female'?'#a7e59b':'#e8e6a0';ctx.fill();if(a.id===selected){ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();}}
+}
+function drawChart(){let c=$('chart'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.strokeStyle='#8cda9e';g.lineWidth=2;let h=data.history||[];if(h.length<2)return;let max=Math.max(1,...h.map(x=>x.population));g.beginPath();h.forEach((v,i)=>{let x=i/(h.length-1)*c.width,y=c.height-8-v.population/max*(c.height-16);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();}
+function render(){let h=data.history||[],rec=h[Math.min(day-1,h.length-1)]||{population:data.population,food:data.food,pregnancies:0};$('pop').textContent=rec.population;$('year').textContent=(day/365).toFixed(2)+' y';$('food').textContent=Number(rec.food??data.food).toFixed(0);$('preg').textContent=rec.pregnancies??'—';$('timeline').max=data.day;$('timeline').value=day;$('totals').textContent='Total births: '+data.births_total+' · Total deaths: '+data.deaths_total+' · Snapshot day: '+data.day;drawWorld();drawChart();list();}
+function list(){let box=$('creatures');box.innerHTML='';for(let a of data.creatures){let d=document.createElement('div');d.className='creature'+(selected===a.id?' selected':'');d.textContent='#'+a.id+' · '+a.sex+' · '+(a.age_days/365).toFixed(1)+' years'+(a.pregnancy?' · pregnant':'');d.onclick=()=>inspect(a.id);box.appendChild(d);}}
+function inspect(id){selected=id;let a=data.creatures.find(x=>x.id===id);if(!a)return;$('detail').innerHTML='<b>Creature #'+a.id+'</b><br>Generation: '+a.generation+'<br>Sex: '+a.sex+'<br>Age: '+(a.age_days/365).toFixed(2)+' years<br>Energy: '+a.energy.toFixed(2)+'<br>Parents: '+(a.parents.length?a.parents.join(', '):'founder')+'<br>Genome: efficiency '+a.genome.efficiency.toFixed(2)+', mobility '+a.genome.mobility.toFixed(2)+', fertility '+a.genome.fertility.toFixed(2)+'<br>Pregnancy: '+(a.pregnancy?(a.pregnancy.days_remaining+' days remaining'):'No');drawWorld();list();}
+function stop(){playing=false;clearInterval(timer);$('play').textContent='▶ Play'}
+function start(){if(playing){stop();return}if(day>=data.day)day=0;playing=true;$('play').textContent='Ⅱ Pause';timer=setInterval(()=>{day=Math.min(data.day,day+1);render();if(day>=data.day)stop()},1000/rate)}
+$('play').onclick=start;$('slower').onclick=()=>{rate=Math.max(.25,rate/2);$('speed').textContent=rate+' day/sec';if(playing){stop();start()}};$('faster').onclick=()=>{rate=Math.min(16,rate*2);$('speed').textContent=rate+' day/sec';if(playing){stop();start()}};$('timeline').oninput=e=>{stop();day=+e.target.value;render()};$('resetView').onclick=()=>{selected=null;render()};load();
+</script></body></html>
