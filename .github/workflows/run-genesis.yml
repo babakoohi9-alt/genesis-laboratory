@@ -45,17 +45,6 @@ jobs:
             core.setSecret(token);
             core.exportVariable('ANTHROPIC_JWT', token);
 
-      - name: Save Genesis progress
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add genesis_state.json genesis_log.jsonl genesis_life_state.json world_snapshot.json
-          if [ -f claude_review.md ]; then git add claude_review.md; fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Genesis evolution update"
-            git push
-          fi
-
       - name: Ask Claude for an independent review (optional)
         timeout-minutes: 3
         continue-on-error: true
@@ -67,3 +56,13 @@ jobs:
           ANTHROPIC_WORKSPACE_ID: wrkspc_01TKFpvic3RNWPnECGk258K5
         run: python claude_researcher.py
 
+      - name: Save Genesis progress
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add genesis_state.json genesis_log.jsonl genesis_life_state.json world_snapshot.json
+          if [ -f claude_review.md ]; then git add claude_review.md; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Genesis evolution update"
+            git push
+          fi
