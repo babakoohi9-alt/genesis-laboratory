@@ -1,6 +1,11 @@
 name: Genesis Daily Evolution
 
 on:
+  push:
+    paths:
+      - "genesis_life.py"
+      - "test_genesis_life.py"
+      - ".github/workflows/run-genesis.yml"
   workflow_dispatch:
   schedule:
     - cron: "0 2 * * *"
@@ -27,10 +32,13 @@ jobs:
           python-version: "3.12"
 
       - name: Test Genesis
-        run: python -m unittest discover -p 'tests.py' -v
+        run: python -m unittest discover -p 'test*.py' -v
 
-      - name: Run the simulation
+      - name: Run the legacy experiment
         run: python genesis.py
+
+      - name: Run the biological world (365 simulated days)
+        run: python genesis_life.py
 
       - name: Fetch GitHub OIDC token for Anthropic
         uses: actions/github-script@v8
