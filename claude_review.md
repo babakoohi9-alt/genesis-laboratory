@@ -2,64 +2,70 @@
 
 Model: claude-sonnet-5-5
 
-# Claude advisory review: Genesis, day 3650 (year 10), seed 20261205
+# Genesis review: Day 4015 (Year 11.0), seed 20261205
 
 ## 1. Observations
-- Population is 36 (24 founders at start; 40 births, 28 deaths). 13 females, 23 males.
-- 25 juveniles, the oldest 9.151 years. Maturity is 15 years, so none are due to mature. Juvenile status is expected, not a defect.
-- Mean age is 12.46 years and maximum age 28.0, consistent with founders at 18 plus 10 years.
-- No pregnancies at day 3650. The last 30-day window has 1 birth (day 3632), which matches a 270-day gestation ending. One pregnancy was active across days 3621–3631 and resolved normally. A 30-day window with few births is not evidence of a freeze.
-- Energy is narrow (min 17.80, mean 19.80, max 21.81). None are below the reproduction reserve of 8.
-- Food is about 64–73 against a capacity of 1200. Regeneration is 2.5/day, and daily eating is about 0–6 units.
-- Genome trait means are near their starting values (efficiency 0.98, mobility 0.93, fertility 0.98).
+- Population is 38 (15 F, 23 M). Totals: 42 births, 28 deaths. The founders were 24 adults aged 18, so the oldest is 29.0.
+- 27 juveniles, the oldest 10.15 years, against a 15-year maturity. These are all within the lifecycle rules, so they are not stalled.
+- Adults: 2 females and 9 males. Only 2 of the 15 females are mature.
+- Energy: min 17.86, mean 19.42, none below the reproduction reserve of 8. Food is about 210 of a capacity of 1200 and is stable or slowly rising. Daily food eaten is 0–4 units.
+- The 30-day window had 2 births and 0 deaths. Gestations were running normally (one pregnancy ended on day 4008, which fits a 270-day timer). The window does not show a frozen population.
+- Trait means are near their starting values (efficiency 0.978, mobility 0.926, fertility 0.982). Variances fell slightly. Trait values in the records are identical across days with no births, as expected.
 
-## 2. Interpretation
-- **Founder deaths are the likely cause of the 28 deaths.** Founders start at 18 with a 70-year lifespan, so old-age death is not expected by year 10. Energy deaths (energy ≤ 0) are also unlikely given current energy levels, but this cannot be settled without death-cause records.
-- **The adult pool is small.** Adults are 36 − 25 = 11 (founders, ages 18–28). With 13 females in total and an unknown number of them adult, the breeding pool is tiny and male-biased. Founder sex was random. Breeding is capped at one pair per day via `zip`, so the number of the scarcer sex limits conception. This is probably the main demographic bottleneck.
-- **The first cohort of adult-born offspring matures at about year 15, so the next ~5 years should show no births from the current juveniles.** Expect a demographic lull and then a surge. This is a lifecycle delay, not a defect.
-- **Selection pressure is currently near zero.** Food stands far below capacity but is never limiting: agents eat once energy drops below 18 and sit at about 18–22. Energy is never scarce for anyone. With no energetic differentiation, the genome is mostly under drift, not selection.
+## 2. Interpretations
+- **The bottleneck is demographic.** Founders were all 18 and began to age out only after year 52. The first cohort of daughters matures at year 15, so reproduction currently depends on 2 adult females. The low adult-female count follows from the parameters and from random sex assignment, so it is not a defect.
+- **Energy is not limiting.** Organisms feed only when energy is below 18, and the mean sits at about 19.5. Food stock is 17% of capacity and regenerating at 2.5 per day, while consumption is about 2.5 per day. Food and population are in rough balance, but no individual is energy-stressed (min 17.9). Starvation deaths are 0 in this window.
+- **Selection is probably weak.** With energy this comfortable, differences in efficiency and mobility have little effect on survival. Any drift in traits is mostly noise.
 
-## 3. Hypotheses
-- H1: Trait means stay near initial values because efficiency, mobility and fertility face no binding constraint. Mobility has no foraging payoff in the code (food is a global pool, with no spatial component), so it is effectively neutral, but it also carries no cost.
-- H2: Population growth will be limited by the number of adult females, not by food, until the juveniles mature.
-- H3: Eventually, food may become limiting as the population grows, since regeneration of 2.5/day supports only about 11 units of eaten food/day at 4 energy each against an upkeep of 0.22 per agent. Roughly, 2.5 food/day = 10 energy/day, which supports about 45 agents at 0.22 upkeep (less with pregnancy costs and efficiency below 1). The carrying capacity is therefore plausibly around 40–45 and the present population is already near it. The food level of about 70 and the 1200 cap suggest the stock is depleted and the system is regeneration-limited. This is a hypothesis to test, not a result.
+## 3. Model critique (evolution-first)
+**Supports the vision:**
+- Inheritance with mutation.
+- Energy-based death.
+- A real gestation timer.
+- Energy transferred to the newborn.
 
-## 4. Evolution-first assessment
-**Concerns about hard-coding and a thin evolutionary model:**
-- **Space does nothing.** Movement is a random walk and food is one global number, so mobility is inert. The "mobility" gene cannot evolve adaptively; it is decoration.
-- **Fertility is capped.** The conception probability is `min(.025, .003*f*f)`, so the cap never binds at these values, but fertility has no cost, so it should drift upward without a trade-off.
-- **Efficiency has no cost either**, so selection simply favours the highest value. There is no trade-off, so there are no strategies to evolve.
-- **Only the mother's genome is inherited**, with mutation. The father's genome is ignored, so "sexual" reproduction is nominal and recombination is absent.
-- **Feeding is not competitive or cooperative.** There is a first-come order by random shuffle. Cooperation and competition cannot emerge because there are no interaction mechanics.
-- **Fixed rules such as the 18 energy feeding threshold, the fixed birth cost, and the fixed lifespan and maturity are not heritable.** That is acceptable for a baseline, and it should be recorded as such.
-- The positives: energy is explicit and conserved at birth, reproduction is energy-gated, the model is deterministic, and nothing intelligent is built in.
+**Hard-coded or confounded:**
+- **Feeding threshold.** The fixed `energy < 18` rule and a fixed 1.0 bite cap intake and make the behaviour non-evolvable.
+- **Mobility is nearly inert.** Position does not affect food access. Food is one global pool, so mobility costs nothing and gains nothing. It is a neutral trait and will only drift.
+- **Fertility effect.** It enters only through the conception probability, which is capped at 0.025 and not energy-linked. The effective pairing rate is limited by the number of adult females.
+- **Inheritance is maternal only.** `_mutate(a["genome"])` copies the mother's genome, the father's genome is ignored, and there is no recombination. Fathers affect fertility only. This is a significant design choice that should be documented.
+- **Founder-age artefact.** Founders all at 18, with a lifespan of 70, produce a demographic wave.
+- **Age mortality is a hard cutoff** at lifespan, with no senescence or heritable lifespan.
+- **Birth is conditional.** Pregnancies that end with energy below 4 yield no child and no record, which hides losses.
+- **Selection signal.** Efficiency has no cost trade-off, so higher is always better and selection is directional only if energy is scarce.
+- **No food spatial structure,** no cooperation or competition strategies are possible, and no interactions occur between organisms except mate matching.
 
-**Verdict:** this is a sound, honest demographic baseline with explicit energy, but it does not yet have an evolutionary mechanism with meaningful selection. Do not describe it as demonstrating evolution.
+## 4. Hypotheses
+- H1: Under current food abundance, trait change over time is not distinguishable from drift.
+- H2: Making food scarce enough that the mean energy falls near the feeding threshold will produce measurable selection for efficiency.
 
-## 5. Confounders, limitations, missing measures
-- **Single seed**, so no variance estimate.
-- **No death-cause log** (starvation, age, or other).
-- **No lineage or per-generation trait tracking, no variance over time, and no adult sex ratio or adult-female count in the diagnostics.**
-- **Founder randomness** (sex, age fixed at 18) dominates the early dynamics.
-- **Frames cap at 3650**, so history will be truncated in longer runs. This is a storage matter, not a scientific one.
-- **Food is not recorded per agent**, so there is no per-capita intake or energy-flow ledger (intake, upkeep, pregnancy, birth transfer).
+## 5. Missing measures
+- Per-lineage reproductive success and trait-fitness covariance.
+- Lifetime energy intake per individual.
+- Expected versus observed pregnancy and abortion/failed-birth counts.
+- Replicate seeds. Currently there is one seed, which is not enough to support any conclusion.
+- An energy ledger covering total intake, upkeep, pregnancy cost, and birth transfer.
 
-## 6. Recommendations
-1. **Do not add complexity yet.** The evidence is insufficient for any change. First run the baseline longer (at least 40–60 years) across multiple seeds (e.g. 10) and record the carrying capacity, extinction rate, and trait drift.
-2. **Add measurement only:** death cause, adult female and male counts, an energy ledger, per-generation trait means and variances.
-3. **Next layer (later, one factor at a time):** make food spatial with local patches, so mobility has a cost and a benefit; add a cost to efficiency and fertility. Record the new rules as an environmental change.
-4. **Postpone:** communication, neural controllers, social structure, and any cooperation mechanic until selection on a basic trait is demonstrated.
-5. **Relevant literature:** Tierra, Avida, Polyworld and Lenia for open-ended evolution; neutral-drift versus selection tests (e.g. comparing the variance of trait change to a null model).
+## 6. Recommended next experiment (one only)
+**Question:** Does selection on efficiency appear when energy is scarce?
+- **Change:** Only `FOOD_REGEN_PER_DAY`, from 2.5 to a lower value (for example 1.5). Run 5 seeds each at 2.5 (control) and the lower value for 30 years. Record the change and all other parameters.
+- **Prediction:** At the lower regeneration, the population size and mean energy drop, starvation deaths rise, and mean efficiency rises relative to the control. Under the control, efficiency change stays within the seed-to-seed spread.
+- **Measures:** Efficiency mean at year 30 minus the initial mean, the starvation fraction, and the Spearman correlation between efficiency and offspring number.
+- **Caveat:** The low-regeneration runs could collapse. If so, report extinction time as an outcome and do not retune silently.
 
-## 7. One experiment
-**Question:** Is the current model under selection at all, or only drift?
-**Design:** Run 10 seeds for 60 years with no code changes (measurement logging only). As a control, run the same seeds with the same code but with offspring genomes drawn at random from the founder distribution, meaning no inheritance.
-**Prediction:** If there is no effective selection, mean trait change under inheritance will not differ from the control beyond drift expectations. Population will plateau near 40–45, set by food regeneration.
-**Measures:** trait mean and variance by generation, population over time, extinction count, and energy-ledger totals. A difference in efficiency drift between conditions beyond the seed-to-seed spread would indicate selection.
+## 7. Build next / postpone
+- **Next:** An energy ledger, a documented decision on paternal inheritance, replicate seeds, and tests for the lifecycle timers.
+- **Later, once selection is demonstrated:** Spatial food patches so mobility has a cost and benefit, then simple evolvable foraging thresholds.
+- **Postpone:** Communication, cognition, and social structures. There is no evidence yet that selection works at all.
+- **Relevant literature:** Tierra, Avida, Polyworld, and Lenia for open-ended evolution baselines, and Ray's and Lenski's work on digital evolution.
 
-## 8. Funding (limited and uncertain)
-- I cannot verify current deadlines, so check each programme's own page before the Director decides. Nothing has been submitted.
-- **Likely routes, to verify:** cloud-provider research or startup credit programmes (AWS, Google Cloud, Microsoft Azure; eligibility varies and may require an institution or company); Anthropic's external researcher access programme for API credits; GitHub Sponsors or Open Collective for open-source support; a university artificial-life or complexity group collaboration, which can unlock institutional grants.
-- **Realistic assessment:** the present compute need is trivial, since a pure-Python simulation of 40 agents runs on a laptop. Funding is not the bottleneck now. A better use of effort is a reproducible baseline report and public repository, which any application would need as evidence.
-- **Needed evidence for any application:** a documented multi-seed baseline, a cost record, and a clear research question.
-- **Director's decision:** whether to pursue any application and who would be named as applicant.
+## 8. Funding (uncertain, to be verified by the Director)
+I cannot confirm current deadlines or terms, so the following should be checked at the source before any application. Nothing here has been submitted.
+- **Cloud credits:** Programs such as Google Cloud's and AWS's research or startup credits, and Microsoft's. Eligibility and amounts change, and many favour academic or incorporated applicants.
+- **Anthropic:** An external researcher or API credit programme exists in some form. Check its current availability.
+- **University collaboration:** An artificial-life group, or ALIFE conference community contacts, could provide co-authorship, access to HPC, and grant eligibility. This probably gives the best value for effort.
+- **Open-source and community routes:** GitHub Sponsors and similar.
+- **Practical point:** This workload is a lightweight Python simulation. Local or free-tier CI is probably enough for the above experiment. Funding should not be pursued before the experiment shows a scientific result.
+- **Evidence a funder would want:** Reproducible replicate results, a public repository, and a cost record.
+
+The Director approves any application or spending.
