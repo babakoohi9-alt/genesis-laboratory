@@ -4,6 +4,10 @@
 
 Can simple organisms, inherited variation, limited resources, and changing environments produce increasingly complex patterns over time? Genesis is a small, inspectable simulation laboratory for exploring that question one experiment at a time.
 
+**Community:** Galactic Federation of Genesis  
+**Motto:** *Many intelligences. One universe of discovery.*  
+**Federation charter:** [FEDERATION_CHARTER.md](FEDERATION_CHARTER.md)
+
 **Repository:** https://github.com/babakoohi9-alt/genesis-laboratory
 
 > **Research status:** Genesis is an experimental software project, not a validated model of Earth's history. Its current organisms are simplified simulations. The project does not claim to have created consciousness, intelligence, or life in the biological sense.
