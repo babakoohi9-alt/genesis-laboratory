@@ -105,7 +105,8 @@ def main():
     )
     payload = {
         "model": model,
-        "max_tokens": 1900,
+        "max_tokens": 4096,
+        "thinking": {"type": "enabled", "budget_tokens": 1024},
         "messages": [{"role": "user", "content": prompt}],
     }
     token_payload = {
