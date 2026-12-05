@@ -164,7 +164,12 @@ def main():
         "that these are project principles and do not claim mechanics exist in code "
         "unless the supplied experiment records demonstrate that they do. "
         "Do not recommend giving organisms sophisticated intelligence, language or "
-        "self-awareness as a starting feature. Review the recent data critically. "
+        "self-awareness as a starting feature. Review the supplied model source and data critically. "
+        "Use configured parameters to distinguish expected lifecycle delays from defects. "
+        "The founders start at 18 years old; maturity is 15 years, gestation is 270 days, "
+        "and nominal lifespan is 70 years. Do not call juveniles or pregnancies stalled "
+        "unless their ages or remaining timers contradict those rules. A 30-day window "
+        "with no births is not by itself evidence of a frozen population. "
         "Separate observations, interpretations, hypotheses and recommendations. "
         "Assess whether the model supports the evolution-first vision or risks "
         "hard-coding outcomes. Identify confounders, limitations and missing measures. "
@@ -184,7 +189,7 @@ def main():
         + protocol
         + "\n\nRECENT GENESIS RECORDS (JSON):\n"
         + json.dumps(records, indent=2)
-        + "\\n\\nGENESIS MODEL SOURCE (Python):\\n"
+        + "\n\nGENESIS MODEL SOURCE (Python):\n"
         + Path("genesis_life.py").read_text()
     )
     payload = {
