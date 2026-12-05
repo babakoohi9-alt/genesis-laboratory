@@ -10,6 +10,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import genesis_life as model
+
 SNAPSHOT_FILE = Path("world_snapshot.json")
 OUTPUT_FILE = Path("claude_review.md")
 PROTOCOL_FILE = Path("RESEARCH_PROTOCOL.md")
@@ -19,17 +21,97 @@ API_VERSION = "2026-10-21"
 
 
 def latest_records(limit=30):
-    """Give Claude the actual biological simulation, not the legacy log."""
+    """Give Claude both the experiment history and live demographic diagnostics."""
     if not SNAPSHOT_FILE.exists():
         return {}
     snapshot = json.loads(SNAPSHOT_FILE.read_text())
+    agents = snapshot.get("creatures", [])
+    ages = [a.get("age_days", 0) / model.DAYS_PER_YEAR for a in agents]
+    energies = [a.get("energy", 0) for a in agents]
+    pregnancies = [
+        {
+            "agent_id": a.get("id"),
+            "days_remaining": a.get("pregnancy", {}).get("days_remaining"),
+        }
+        for a in agents if a.get("pregnancy")
+    ]
+    genome_traits = ("efficiency", "mobility", "fertility")
+    trait_summary = {}
+    for trait in genome_traits:
+        values = [a.get("genome", {}).get(trait) for a in agents
+                  if a.get("genome", {}).get(trait) is not None]
+        if values:
+            trait_summary[trait] = {
+                "min": round(min(values), 4),
+                "mean": round(sum(values) / len(values), 4),
+                "max": round(max(values), 4),
+            }
+
+    state = {}
+    state_path = Path("genesis_life_state.json")
+    if state_path.exists():
+        try:
+            state = json.loads(state_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            state = {}
+
+    diagnostics = {
+        "population": len(agents),
+        "sex_counts": {
+            sex: sum(1 for a in agents if a.get("sex") == sex)
+            for sex in ("female", "male")
+        },
+        "age_years": {
+            "min": round(min(ages), 3) if ages else None,
+            "mean": round(sum(ages) / len(ages), 3) if ages else None,
+            "max": round(max(ages), 3) if ages else None,
+        },
+        "juveniles_below_maturity_age": sum(
+            1 for a in agents if a.get("age_days", 0) < model.MATURITY_DAYS
+        ),
+        "oldest_juvenile_years": round(
+            max((a.get("age_days", 0) / model.DAYS_PER_YEAR
+                 for a in agents if a.get("age_days", 0) < model.MATURITY_DAYS),
+                default=0), 3
+        ),
+        "energy": {
+            "min": round(min(energies), 4) if energies else None,
+            "mean": round(sum(energies) / len(energies), 4) if energies else None,
+            "max": round(max(energies), 4) if energies else None,
+            "below_reproduction_reserve": sum(
+                1 for a in agents if a.get("energy", 0) < model.REPRODUCTION_RESERVE
+            ),
+        },
+        "pregnancies": pregnancies,
+        "genome_trait_summary": trait_summary,
+    }
+    parameters = {
+        "days_per_year": model.DAYS_PER_YEAR,
+        "initial_population": model.INITIAL_POPULATION,
+        "founder_initial_age_years": 18,
+        "initial_food": model.INITIAL_FOOD,
+        "food_capacity": model.FOOD_CAPACITY,
+        "food_regeneration_per_day": model.FOOD_REGEN_PER_DAY,
+        "food_energy_per_unit": model.FOOD_ENERGY,
+        "daily_upkeep": model.DAILY_UPKEEP,
+        "gestation_days": model.GESTATION_DAYS,
+        "maturity_days": model.MATURITY_DAYS,
+        "lifespan_days": model.LIFESPAN_DAYS,
+        "birth_energy": model.BIRTH_ENERGY,
+        "reproduction_reserve": model.REPRODUCTION_RESERVE,
+        "pregnancy_daily_cost": model.PREGNANCY_DAILY_COST,
+        "mutation_standard_deviation": model.MUTATION_SD,
+    }
     return {
+        "seed": state.get("seed"),
         "day": snapshot.get("day"),
         "year": snapshot.get("year"),
         "population": snapshot.get("population"),
         "food": snapshot.get("food"),
         "births_total": snapshot.get("births_total"),
         "deaths_total": snapshot.get("deaths_total"),
+        "model_parameters": parameters,
+        "current_population_diagnostics": diagnostics,
         "recent_daily_history": snapshot.get("history", [])[-limit:],
     }
 
@@ -102,6 +184,8 @@ def main():
         + protocol
         + "\n\nRECENT GENESIS RECORDS (JSON):\n"
         + json.dumps(records, indent=2)
+        + "\\n\\nGENESIS MODEL SOURCE (Python):\\n"
+        + Path("genesis_life.py").read_text()
     )
     payload = {
         "model": model,
