@@ -1,7 +1,7 @@
 """Optional independent review of Genesis runs by Anthropic Claude.
 
-Set ANTHROPIC_API_KEY and optionally ANTHROPIC_MODEL in the environment.
-The key is read only from the environment and is never written to disk.
+Authenticates through GitHub Actions OIDC workload identity federation.
+No long-lived Anthropic API key is stored in GitHub secrets or this repository.
 """
 import json
 import os
@@ -14,7 +14,8 @@ LOG_FILE = Path("genesis_log.jsonl")
 OUTPUT_FILE = Path("claude_review.md")
 PROTOCOL_FILE = Path("RESEARCH_PROTOCOL.md")
 API_URL = "https://api.anthropic.com/v1/messages"
-API_VERSION = "2023-06-01"
+TOKEN_URL = "https://api.anthropic.com/v1/oauth/token"
+API_VERSION = "2026-10-21"
 
 
 def latest_records(limit=20):
@@ -31,20 +32,27 @@ def latest_records(limit=20):
 
 
 def main():
-    # Remove whitespace accidentally introduced by mobile copy/paste or line wrapping.
-    api_key = "".join(os.environ.get("ANTHROPIC_API_KEY", "").split())
-    if not api_key:
-        print("Claude review skipped: ANTHROPIC_API_KEY is not configured.")
+    jwt = os.environ.get("ANTHROPIC_JWT", "").strip()
+    if not jwt:
+        print("Claude review skipped: GitHub OIDC token is not available.")
         return 0
-    if not api_key.isascii() or any(ord(char) < 33 or ord(char) > 126 for char in api_key):
+
+    federation_fields = {
+        "federation_rule_id": os.environ.get("ANTHROPIC_FEDERATION_RULE_ID", ""),
+        "organization_id": os.environ.get("ANTHROPIC_ORGANIZATION_ID", ""),
+        "service_account_id": os.environ.get("ANTHROPIC_SERVICE_ACCOUNT_ID", ""),
+        "workspace_id": os.environ.get("ANTHROPIC_WORKSPACE_ID", ""),
+    }
+    missing = [name for name, value in federation_fields.items() if not value]
+    if missing:
         print(
-            "Claude review skipped: ANTHROPIC_API_KEY contains invalid characters. "
-            "Replace the GitHub secret with the raw Anthropic API key only.",
+            "Claude review failed: missing federation configuration: "
+            + ", ".join(missing),
             file=sys.stderr,
         )
         return 1
 
-    model = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-4-5-20250929"
+    model = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-5-5"
     records = latest_records()
     if not records:
         print("Claude review skipped: no experiment records found.")
@@ -98,34 +106,51 @@ def main():
         "max_tokens": 1900,
         "messages": [{"role": "user", "content": prompt}],
     }
-    request = urllib.request.Request(
-        API_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "content-type": "application/json",
-            "x-api-key": api_key,
-            "anthropic-version": API_VERSION,
-        },
+    token_payload = {
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": jwt,
+        **federation_fields,
+    }
+    token_request = urllib.request.Request(
+        TOKEN_URL,
+        data=json.dumps(token_payload).encode("utf-8"),
+        headers={"content-type": "application/json"},
         method="POST",
     )
 
     try:
+        with urllib.request.urlopen(token_request, timeout=30) as response:
+            token_result = json.loads(response.read().decode("utf-8"))
+        access_token = token_result.get("access_token")
+        if not access_token:
+            print(
+                "Anthropic token exchange returned no access token: "
+                + json.dumps(token_result),
+                file=sys.stderr,
+            )
+            return 1
+
+        request = urllib.request.Request(
+            API_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "content-type": "application/json",
+                "authorization": f"Bearer {access_token}",
+                "anthropic-version": API_VERSION,
+            },
+            method="POST",
+        )
         with urllib.request.urlopen(request, timeout=90) as response:
             result = json.loads(response.read().decode("utf-8"))
     except ValueError as error:
-        print(
-            "Claude request could not be prepared. Replace the GitHub secret with the "
-            "raw Anthropic API key only. "
-            f"Details: {error}",
-            file=sys.stderr,
-        )
+        print(f"Claude request could not be prepared: {error}", file=sys.stderr)
         return 1
     except urllib.error.HTTPError as error:
         detail = error.read().decode("utf-8", errors="replace")
-        print(f"Claude API returned HTTP {error.code}: {detail}", file=sys.stderr)
+        print(f"Anthropic request returned HTTP {error.code}: {detail}", file=sys.stderr)
         return 1
     except (urllib.error.URLError, TimeoutError) as error:
-        print(f"Claude API connection failed: {error}", file=sys.stderr)
+        print(f"Anthropic connection failed: {error}", file=sys.stderr)
         return 1
 
     answer = "\n".join(
