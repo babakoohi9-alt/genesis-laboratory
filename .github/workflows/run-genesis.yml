@@ -44,5 +44,7 @@ jobs:
           if [ -f claude_review.md ]; then git add claude_review.md; fi
           if ! git diff --cached --quiet; then
             git commit -m "Genesis evolution update"
-            git push
+            git pull --rebase origin main
+            git pull --rebase origin main
+  git push
           fi
