@@ -119,12 +119,13 @@ Share reproducible project updates in relevant developer and research communitie
 
 ## 10. What is still required before publishing
 
-- A dedicated Federation email address and recovery setup.
+- A dedicated Federation mailbox has been created by the founder; recovery settings remain under founder control.
 - Account creation and verification on selected platforms.
 - A final handle choice based on actual availability.
 - User-authorised connections for any scheduling/publishing service.
-- A profile image and banner, then platform-specific crops.
+- A profile image and banner, then platform-specific crops. (Canva design connection is pending.)
 - A first review of the live profiles before public posting.
+- The bilingual first-week copy is prepared in [SOCIAL_POST_QUEUE_WEEK_1.md](SOCIAL_POST_QUEUE_WEEK_1.md).
 
 ## 11. Current project status
 
