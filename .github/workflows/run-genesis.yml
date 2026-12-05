@@ -5,6 +5,7 @@ on:
     paths:
       - "genesis_life.py"
       - "test_genesis_life.py"
+      - "claude_researcher.py"
       - ".github/workflows/run-genesis.yml"
   workflow_dispatch:
   schedule:
