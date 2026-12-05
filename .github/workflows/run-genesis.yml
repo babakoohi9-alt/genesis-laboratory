@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: genesis-biological-v2
@@ -35,6 +36,25 @@ jobs:
 
       - name: Run the biological world (365 simulated days)
         run: python genesis_life.py
+
+      - name: Fetch GitHub OIDC token for Anthropic
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.exportVariable('ANTHROPIC_JWT', token);
+
+      - name: Ask Claude for an independent review (optional)
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+          ANTHROPIC_FEDERATION_RULE_ID: fdrl_017YRuRHDjk7k9HJde6cZWFz
+          ANTHROPIC_ORGANIZATION_ID: 67fc6a70-ca40-4e2f-b2c7-b758cc3e4213
+          ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01HwkGmHuddziYPm1NCoMyXU
+          ANTHROPIC_WORKSPACE_ID: wrkspc_01TKFpvic3RNWPnECGk258K5
+        run: python claude_researcher.py
 
       - name: Save Genesis progress
         run: |
