@@ -32,6 +32,17 @@ class BiologicalWorldTests(unittest.TestCase):
         self.assertEqual(w["food"],0)
         self.assertEqual(r["food_eaten"],0)
         self.assertGreaterEqual(before,0)
+    def test_food_collapse_causes_starvation_without_free_energy(self):
+        w=g.new_world(14)
+        w["food"]=0
+        for a in w["agents"]:
+            a["energy"]=0.1
+        with patch.object(g,"FOOD_REGEN_PER_DAY",0):
+            r=g.step(w)
+        self.assertEqual(r["food_eaten"],0)
+        self.assertEqual(r["deaths"],g.INITIAL_POPULATION)
+        self.assertEqual(r["population"],0)
+
     def test_seeded_runs_are_reproducible(self):
         a=g.new_world(99); b=g.new_world(99)
         self.assertEqual(g.run_days(a,40),g.run_days(b,40))
