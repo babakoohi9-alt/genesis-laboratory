@@ -43,6 +43,31 @@ class BiologicalWorldTests(unittest.TestCase):
         self.assertEqual(r["deaths"],g.INITIAL_POPULATION)
         self.assertEqual(r["population"],0)
 
+    def test_diagnostics_record_demographics_energy_and_genomes(self):
+        w=g.new_world(15)
+        young=w["agents"][0]
+        old=w["agents"][1]
+        young["age_days"]=g.MATURITY_DAYS-1
+        young["sex"]="female"
+        young["energy"]=0.1
+        old["age_days"]=g.LIFESPAN_DAYS-1
+        old["energy"]=20
+        w["agents"]=[young,old]
+        w["food"]=0
+        with patch.object(g,"FOOD_REGEN_PER_DAY",0):
+            r=g.step(w)
+        self.assertEqual(r["starvation_deaths"],1)
+        self.assertEqual(r["age_deaths"],1)
+        self.assertEqual(r["deaths"],2)
+        self.assertIn("adult_females",r)
+        self.assertIn("adult_males",r)
+        self.assertIn("mean_energy",r)
+        self.assertIn("min_energy",r)
+        self.assertIn("efficiency_mean",r)
+        self.assertIn("efficiency_variance",r)
+        self.assertIn("mobility_mean",r)
+        self.assertIn("fertility_variance",r)
+
     def test_seeded_runs_are_reproducible(self):
         a=g.new_world(99); b=g.new_world(99)
         self.assertEqual(g.run_days(a,40),g.run_days(b,40))
