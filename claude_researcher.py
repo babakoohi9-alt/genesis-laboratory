@@ -155,7 +155,7 @@ def main():
         print(f"Anthropic connection failed: {error}", file=sys.stderr)
         return 1
 
-    answer = "\\n".join(
+    answer = "\n".join(
         block.get("text", "")
         for block in result.get("content", [])
         if block.get("type") == "text" and block.get("text")
