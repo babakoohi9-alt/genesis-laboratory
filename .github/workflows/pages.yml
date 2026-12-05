@@ -1,6 +1,9 @@
 name: Publish Genesis Viewer
 
 on:
+  workflow_run:
+    workflows: ["Genesis Daily Evolution"]
+    types: [completed]
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,15 +27,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - name: Checkout Genesis
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Prepare viewer files
+        run: |
+          mkdir _site
+          cp index.html world_snapshot.json _site/
       - name: Upload viewer
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Publish viewer
         id: deployment
         uses: actions/deploy-pages@v4
