@@ -46,6 +46,12 @@ python genesis_life.py
 
 One tick equals one simulated biological day. Viewer playback speed does not change simulation state.
 
+## Latest baseline review
+
+The current biological engine is a reproducible demographic baseline, not yet evidence of meaningful adaptive evolution. An independent Claude review of the day-3650 run identified weak selection pressure and several missing measurements. See [the latest review](claude_review.md) and the [multi-seed selection-versus-drift experiment](https://github.com/babakoohi9-alt/genesis-laboratory/issues/6).
+
+The next development step is measurement: demographic structure, energy levels, death causes, and trait means and variances. More complex cognition and social systems are deliberately postponed until the baseline can support stronger conclusions.
+
 ## Research roadmap
 
 1. **Evolutionary foundations:** improve inheritance, recombination, mutation, gene expression, lineage tracking, and controlled selection experiments.
