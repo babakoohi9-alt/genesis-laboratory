@@ -1,5 +1,6 @@
 import unittest
 import genesis_life as g
+from unittest.mock import patch
 
 class BiologicalWorldTests(unittest.TestCase):
     def test_clock_advances_one_day(self):
@@ -26,7 +27,7 @@ class BiologicalWorldTests(unittest.TestCase):
         w=g.new_world(13); w["food"]=0
         for a in w["agents"]: a["energy"]=1
         before=w["food"]
-        with unittest.mock.patch.object(g,"FOOD_REGEN_PER_DAY",0):
+        with patch.object(g,"FOOD_REGEN_PER_DAY",0):
             r=g.step(w)
         self.assertEqual(w["food"],0)
         self.assertEqual(r["food_eaten"],0)
