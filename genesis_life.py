@@ -59,7 +59,7 @@ def step(world):
     world["food"]=min(FOOD_CAPACITY, world["food"]+FOOD_REGEN_PER_DAY)
     alive=[a for a in world["agents"] if a["alive"]]
     rng.shuffle(alive)
-    births=[]; deaths=0; eaten=0.0
+    births=[]; deaths=0; starvation_deaths=0; age_deaths=0; eaten=0.0
 
     # Daily movement, foraging, energy costs, pregnancy and natural mortality.
     for a in alive:
@@ -76,6 +76,10 @@ def step(world):
             a["pregnancy"]["days_remaining"] -= 1
         if a["energy"] <= 0 or a["age_days"] >= LIFESPAN_DAYS:
             a["alive"]=False; deaths+=1
+            if a["energy"] <= 0:
+                starvation_deaths += 1
+            else:
+                age_deaths += 1
         elif a["pregnancy"] and a["pregnancy"]["days_remaining"] <= 0:
             # Maternal energy is transferred to the newborn, not created.
             if a["energy"] >= BIRTH_ENERGY + 1:
@@ -102,11 +106,30 @@ def step(world):
     world["agents"]=[a for a in world["agents"] if a["alive"]]+births
     world["births_total"]+=len(births); world["deaths_total"]+=deaths
     living=world["agents"]
+    adults=[a for a in living if a["age_days"]>=MATURITY_DAYS]
+    adult_females=sum(a["sex"]=="female" for a in adults)
+    adult_males=sum(a["sex"]=="male" for a in adults)
+    def trait_stats(name):
+        values=[a["genome"][name] for a in living]
+        mean=sum(values)/len(values) if values else 0.0
+        variance=sum((v-mean)**2 for v in values)/len(values) if values else 0.0
+        return round(mean,5),round(variance,7)
+    efficiency_mean,efficiency_variance=trait_stats("efficiency")
+    mobility_mean,mobility_variance=trait_stats("mobility")
+    fertility_mean,fertility_variance=trait_stats("fertility")
+    energies=[a["energy"] for a in living]
     record={"day":day,"year":round(day/DAYS_PER_YEAR,3),"population":len(living),
-            "births":len(births),"deaths":deaths,"food":round(world["food"],3),
+            "births":len(births),"deaths":deaths,"starvation_deaths":starvation_deaths,
+            "age_deaths":age_deaths,"food":round(world["food"],3),
             "food_eaten":round(eaten,3),"pregnancies":sum(bool(a["pregnancy"]) for a in living),
             "juveniles":sum(a["age_days"]<MATURITY_DAYS for a in living),
-            "mean_age_years":round(sum(a["age_days"] for a in living)/max(1,len(living))/DAYS_PER_YEAR,2)}
+            "adult_females":adult_females,"adult_males":adult_males,
+            "mean_energy":round(sum(energies)/len(energies),4) if energies else 0.0,
+            "min_energy":round(min(energies),4) if energies else 0.0,
+            "mean_age_years":round(sum(a["age_days"] for a in living)/max(1,len(living))/DAYS_PER_YEAR,2),
+            "efficiency_mean":efficiency_mean,"efficiency_variance":efficiency_variance,
+            "mobility_mean":mobility_mean,"mobility_variance":mobility_variance,
+            "fertility_mean":fertility_mean,"fertility_variance":fertility_variance}
     world["history"].append(record)
     world.setdefault("frames", []).append({"day":day,"creatures":[
         {"id":a["id"],"x":round(a["x"],3),"y":round(a["y"],3),
