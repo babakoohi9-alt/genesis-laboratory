@@ -155,13 +155,27 @@ def main():
         print(f"Anthropic connection failed: {error}", file=sys.stderr)
         return 1
 
-    answer = "\n".join(
+    answer = "\\n".join(
         block.get("text", "")
         for block in result.get("content", [])
-        if block.get("type") == "text"
+        if block.get("type") == "text" and block.get("text")
     ).strip()
     if not answer:
-        print("Claude returned no text review.", file=sys.stderr)
+        block_summary = [
+            {"type": block.get("type"), "keys": sorted(block.keys())}
+            for block in result.get("content", [])
+        ]
+        print(
+            "Claude response contained no text. "
+            + json.dumps({
+                "response_type": result.get("type"),
+                "stop_reason": result.get("stop_reason"),
+                "model": result.get("model"),
+                "content_blocks": block_summary,
+                "error": result.get("error"),
+            }),
+            file=sys.stderr,
+        )
         return 1
 
     OUTPUT_FILE.write_text(
