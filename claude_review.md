@@ -2,59 +2,67 @@
 
 Model: claude-sonnet-5-5
 
-# Claude independent review: Genesis, day 10220 (year 28.0), seed 20261205
+# Claude adviser review: Genesis, day 10585 (year 29.0), seed 20261205
 
-## 1. Observations (from supplied records and source only)
-- Population 45 (18 F, 27 M); 86 births, 65 deaths in total. Starting from 24, 24 + 86 − 65 = 45, so the totals are consistent.
-- Food is at the floor (0.0–0.5). Regeneration is 2.5/day, and the food eaten alternates between 3.0 and 2.0 (mean 2.5). All regenerated food is consumed each day, so the food stock is saturated at zero.
-- Mean energy is stable at about 15.2. Minimum energy falls by 0.3/day in some stretches (it drops to 1.65 by day 10220) and jumps back up at others. Four agents are below the reproduction reserve.
-- The window has 1 birth, 0 deaths and 3–4 pregnancies. Pregnancy `days_remaining` values (9, 249, 229) are all within 270, and the oldest juvenile is 14.69 years (below 15). Nothing contradicts the configured lifecycle. **There is no evidence of stalled juveniles or pregnancies.**
-- Mean age is 16.8 and the maximum is 46, with a nominal lifespan of 70. No age deaths are expected yet, since founders are only 46.
-- Adult females: 6. Adult males: 15. Juveniles: 24. Of the 45 agents, 21 are adults, so only 6 females carry all reproduction.
-- Trait means: efficiency about 1.02, mobility 0.83 (founder mean about 1.0), fertility 0.96. Variances are small and move only at the birth event.
+## 1. Observations
+- Population 43 (18 F, 25 M); 88 births, 69 deaths in total. The last 30 days show no births, deaths or pregnancies.
+- 23 juveniles, oldest 11.97 y. Maturity is 15 y, so none can reproduce for at least about 3 years. These juveniles are not stalled.
+- Current adults: 20, of whom 5 are adult females and 15 are adult males. The age range is up to 47 y. This is consistent with the founders (18 y at day 0, so about 47 y now) being the only adults, with all offspring still juvenile.
+- Mean energy is about 18.7 and the minimum is 14.8. Nobody is below the reproduction reserve (8).
+- Food is 0.0 or 0.5 and alternates. Food eaten alternates between 2 and 3 per day. Regeneration is 2.5 per day, so consumption equals regeneration: the system is at the resource ceiling.
+- Trait means and variances are identical to the last digit for 30 days.
 
 ## 2. Interpretations
-- The population is food-limited. Intake (2.5 food × 4 × efficiency ≈ 10 energy/day) is shared among 45 agents, against upkeep of about 0.22 × 45 ≈ 10 energy/day. Supply roughly equals demand, so the population is near carrying capacity. This is an emergent consequence of the energy rules.
-- Mobility mean fell from about 1.0 to 0.83. That is a tentative sign of selection or drift. Lower mobility has no obvious cost or benefit in the code, so drift is the more likely explanation.
-- Births are rare because there are few adult females and conception probability is low (≤0.003 per day per matched pair, with at most one pair per day per sex slot). The 30-day births pattern is an expected lifecycle delay, not a defect.
+- The absence of births is expected. The empty `pregnancies` list is not a defect in itself, because only 5 adult females remain.
+- Only 5 adult females are eligible to conceive. Each has at most a 0.003 × fertility × fertility chance per day, and only if matched with a male. The matching is `zip(females, males)`, so at most 5 pairings per day. The expected conception rate is therefore low (roughly 0.015 per day across the cohort). Zero pregnancies over a 30-day window is plausible, and by itself it is not evidence of a fault. A 270-day gestation would only show up as a birth 270 days after a conception.
+- Food is the binding constraint. Energy is high, but that is partly an artefact of the feeding rule (below).
+- Constant trait statistics are expected. Traits change only at birth, and there were no births and no deaths.
 
-## 3. Model assessment: evolution-first vs hard-coding
-- **Mobility is probably selectively neutral.** Position affects nothing: food is a single global pool, there is no spatial foraging and no encounter-based mating. Mobility mutates and is recorded but cannot be selected on, so it cannot show adaptation.
-- **Feeding order is random.** `rng.shuffle` decides who eats when food is scarce. Under scarcity, that is closer to a lottery than a competition or cooperation strategy, so neither can emerge.
-- **Fixed rules.** Feeding is fixed at 1 unit with a cap at energy 18. Mate matching is also scripted, and the 0.025 conception cap, reserve threshold and the sex-ratio assignment are hard-coded.
-- **Only three traits exist.** Of these, efficiency and fertility are directly tied to fitness; there is no behavioural genome and no learning.
-- **Cloning bias:** a child's genome is mutated from the mother alone, so there is no recombination. The father is recorded but contributes nothing genetically.
-- **Energy accounting:** births transfer energy from the mother to the child, which is conserved. Food-to-energy conversion is the only energy input. Pregnancy and upkeep costs are not scaled by body or trait.
-- **Verdict:** It is a sound, energy-limited baseline with honest lifecycle timers. It is not yet an evolutionary test bed, because the traits that could evolve (mobility) have no consequences.
+## 3. Likely design problems (read from source)
+- **Eating rule:** an agent eats only if energy is below 18, and each bite is 1 food unit worth 4 × efficiency energy (about 4). Upkeep is 0.22 per day. One bite therefore covers about 18 days of upkeep. Population 43 × 0.22 ≈ 9.5 energy per day, i.e. about 2.4 food units per day, which matches regeneration of 2.5. Carrying capacity is therefore about 45–50 organisms, set almost entirely by the regeneration constant. Population is pinned there and any further growth will have to be matched by starvation.
+- **Movement is cost-free and irrelevant:** mobility does not affect food access, since food is a single global pool with no spatial structure and no movement cost. Position never matters. The `mobility` gene is therefore selectively neutral, apart from drift. The same goes for the x and y coordinates.
+- **Feeding order:** shuffled each day, so it is a lottery. Efficiency is the only trait with a meaningful selective effect, and it has a modest one. It scales energy per bite.
+- **Fertility:** it multiplies the conception probability, with a cap of 0.025. There is no trade-off with any cost, so selection will push it upwards without limit within the model.
+- **Males:** they contribute no genome. The child's genome is `_mutate(mother genome)` only, so the father is recorded but transmits nothing. This is asexual inheritance with a decorative sex label. Males also consume resources while contributing nothing genetically, and the sex ratio is set by a coin flip.
+- **Reproduction gate:** energy ≥ 8 is almost always satisfied, so energy hardly limits reproduction. Reproduction is limited by the number of adult females and by chance, not by energy.
+- **Cooperation or competition:** neither can emerge. No agent action exists, so there is no behavioural choice and no inheritable strategy.
+- **Hard-coded outcomes:** lifespan, maturity and gestation are fixed constants, which is acceptable as a baseline. However, the 15-year maturity delay creates generation-long lulls, and the dynamics are dominated by founder age structure. The apparent "population cycle" is an artefact of the initial 24 same-age adults.
+- **Bug-adjacent:** the child's energy is `BIRTH_ENERGY` (3), but the mother pays only 3, so the accounting is conserved. A birth also requires mother energy ≥ 4, otherwise the pregnancy is silently dropped with no record. This gives no birth, no counter and no event. It is a missing measure.
+- **Pregnancy during `alive` list:** a female who died earlier in the day is filtered out correctly. OK.
 
-## 4. Confounders, limitations, missing measures
-- One seed, no replicates, so drift cannot be separated from selection.
-- Founder age is 18, so cohorts are synchronised and the age structure is artificial.
-- Missing: lineage fitness (offspring per genome), a drift null model (selection-free control), energy flow ledger per day (intake, upkeep, pregnancy, birth transfer), a food-regeneration change log, survival-to-maturity rates, and the female-to-male ratio of births (27 M vs 18 F suggests a possible skew, but this is not significant at n=45).
-- The recent history shows only 30 days, so it cannot show long-run dynamics. Starvation death counts over the full run are missing.
+## 4. Hypotheses
+- H1: the population is food-capped at about 45–50, so adult recruitment will be limited by starvation once the juvenile cohort matures and competes.
+- H2: because the 23 juveniles mature over the next 3–15 years, a wave of conceptions will follow, then a crash through starvation. The age-structured boom and bust is a model artefact, not evolved behaviour.
+- H3: heritable variation in `efficiency` will increase under food limitation, and `mobility` will drift only neutrally.
 
-## 5. Recommendations
-**Build next (small):**
-1. Log per-day energy ledger and a starvation-deaths total.
-2. Run replicates (e.g., 5–10 seeds) of the current baseline before changing anything.
-3. Add a neutral-trait control: compare mobility's drift with its drift when no trait is selected.
+## 5. Confounders and limitations
+- One seed only. Nothing can be said about the generality of the dynamics.
+- No selection on mobility, so any trait changes seen in it are drift.
+- Variances are reported only for the whole population, with no lineage or per-trait fitness data.
+- The history shows only the last 30 days, so nothing is known about earlier dynamics.
+- No log of failed births, and no tracking of lifetime reproductive success.
+- A single global food pool means no spatial competition.
 
-**Postpone:** communication, learning, cognition, social structure, and any "intelligent" features. Spatial food with local foraging should wait until the baseline replicates are done, because it is the right next layer (it gives mobility a cost and benefit).
+## 6. Does it support the evolution-first vision?
+Partly. The organisms are simple and energy is a real constraint, which is good. Currently there is heritable variation, but only one trait that matters (efficiency), no real sexual genetics, no behaviour and no spatial interaction. It is not hard-coding intelligence, but it also cannot yet show evolution of cooperation or competition. Do not add sophistication yet.
 
-**One experiment:**
-- **Question:** is the mobility decline drift or selection?
-- **Change:** nothing in the model. Run 10 seeds to year 28 with the existing code.
-- **Prediction:** mean mobility change is centred on zero across seeds (drift), with between-seed spread larger than the within-run shift. The mean for efficiency should rise above 1.0.
-- **Measure:** per-seed change in mean mobility and efficiency from the founding values. If the efficiency shift is consistently positive and mobility's is not, then selection acts only on the fitness-linked trait.
-- Cost is low (CPU-only, about 10,220 steps each).
+## 7. Recommended next step (one experiment)
+**Experiment: test whether selection acts at all.** Make no code changes to the mechanics. Run the identical seed and parameters across about 20 seeds for 100 years each, and record per-lineage data. Separately, run a control with mutation SD = 0 (one factor changed) and the other parameters recorded.
+- Prediction: with mutation on, mean `efficiency` rises above its founder value of about 1.0 (e.g. > 1.05 by year 100), while `mobility` stays within drift range. With mutation off, there is no trait change except through differential survival of the founders' genes.
+- Measure: the mean change in each trait per seed, with a confidence interval across the 20 seeds. If the mobility shift is comparable to the efficiency shift, selection is not detectable and the model needs spatial food before more complexity is added.
+- Also record: counts of dropped pregnancies, and starvation and age deaths.
 
-## 6. Funding (uncertain; verify before acting)
-I cannot verify current deadlines or terms, so please check each programme's own page. Nothing has been applied for.
-- **Cloud credit programmes** (AWS Cloud Credits for Research, Google Cloud research credits, Microsoft's research offerings, Anthropic's external researcher access): eligibility generally favours academic affiliation. Evidence needed: a short project description, a compute estimate and the code repository.
-- **Academic partnership:** an artificial-life or computational biology group could co-apply. This is the lowest-cost route to grants. Effort is moderate (outreach plus a one-page summary).
-- **Open-source support:** GitHub Sponsors and similar community funding. Effort is low but returns are uncertain.
-- **Honest note:** this simulation is CPU-light, so the compute need is small. A credit application may not be justified yet. Replicated results are the best funding evidence.
-- The Director approves any application or spending.
+## 8. What to build later (not now)
+- Spatial food patches with a movement cost, which would make mobility meaningful.
+- Genome contributed by both parents.
+- Trade-offs for fertility (an energy cost).
+- Only then consider any behavioural strategies, such as sharing.
 
-## 7. Evidence status
-The evidence supports "the lifecycle works as configured" and "the population is food-limited". It does not support any claim about adaptation yet.
+## 9. Funding (limited certainty)
+I cannot verify current deadlines from the supplied data, so check each programme's official page before the Director decides.
+- Cloud credit programmes: the major providers (e.g. AWS, Google Cloud, Microsoft Azure) have research or startup credit schemes. Eligibility and terms change, so verify them.
+- Academic route: contact an artificial-life research group, e.g. via the ALIFE conference community, for a collaboration or co-supervision. This carries low cost and the greatest long-term value.
+- Open-source and community support: GitHub Sponsors or similar, once the code has a reproducible result.
+- Effort: the current simulation is cheap (pure Python, a single process), so paid compute is not yet needed. Credits are more useful after the multi-seed work is shown to need them.
+- Evidence needed for any application: a reproducible multi-seed result, a recorded configuration and code revision, and a clear cost estimate.
+- No application has been submitted. The Director must approve any application or spending.
