@@ -2,67 +2,86 @@
 
 Model: claude-sonnet-5-5
 
-# Claude advisory review: Genesis, day 13870 (year 38.0), seed 20261205
+# Claude Independent Review: Genesis, day 14235 (year 39.0), seed 20261205
 
 ## 1. Observations
-- Population is 47 (21 F / 26 M). Births total 110, deaths total 87. Check: 24 + 110 − 87 = 47, so the counts are consistent.
-- Over the 30-day window there were zero births, deaths and pregnancies. Adults: 4 females and 13 males. Juveniles: 30, with the oldest at 14.923 years (maturity is 15.0).
-- Food oscillates 0.0 / 0.5. Food eaten alternates 3.0 / 2.0 per day, which is roughly the regeneration rate of 2.5/day. The stock is fully depleted and the system is flow-limited.
-- Mean energy is about 16.4 and stable. Only 1 of 47 is below the reproduction reserve (8.0).
-- Genome means and variances are identical to 5 decimal places across all 30 days. This is expected because genomes change only at birth.
-- Min energy falls about 0.22/day, then jumps (for example 0.94 to 4.64 and 4.87 to 7.24). This looks like the same low-energy individuals occasionally getting a feeding bite.
-- Adult age is well below the nominal lifespan: the maximum age is 56 years and there were no age deaths.
+- Population is 45 (20 F, 25 M). Totals: 110 births, 89 deaths. The 30-day window shows 0 births, 0 deaths and a constant 45 population.
+- Juveniles are 25, and the oldest is 14.471 years, below the 15-year maturity age. The window shows juveniles falling from 27 to 25 and adult females rising from 6 to 7 and adult males from 12 to 13. Maturation is therefore working.
+- Two pregnancies are present, with 94 and 196 days remaining. Both are below 270, so they are consistent with the gestation rule. Neither is stalled.
+- Food is 0.0 or 0.5 every day. Food eaten alternates between 2.0 and 3.0, which is about 2.5 per day, equal to regeneration.
+- Mean energy is about 17.6, minimum 11.3, and no agent is below the reproduction reserve of 8.
+- Trait means and variances are identical to 5 or more digits across all 30 days.
+- The record has no energy-inflow accounting and no per-individual lineage data.
 
-## 2. Interpretation
-- **The population is not frozen, and the juveniles are not stalled.** The juveniles are below 15 years, and the oldest is 0.077 years (about 28 days) from maturity. The lack of births is therefore expected. With no pregnancies in progress, a 270-day gestation means no births can occur for at least 270 days. Zero births in 30 days is uninformative.
-- **A maturation wave is imminent.** The 30 juveniles will mature within about 28 days and beyond. Adult females will jump from 4 to possibly about 17. This is the first real test of the carrying capacity.
-- **Adult females are scarce (4 of 17 adults).** The ratio is currently male-skewed. It may be a chance or cohort effect, and the record cannot show which.
-- **The energy economy is near its ceiling.** Regeneration is 2.5 food/day × 4.0 energy × efficiency ≈ 10.3 energy/day. Upkeep is 0.22 × 47 ≈ 10.3 energy/day, so 47 is almost exactly the carrying capacity, before pregnancy costs. The maturation wave and the pregnancies that follow should push the population over the limit and trigger starvation. That is a prediction, not an observation.
-- **The energy figures look comfortable despite the depletion.** Mean energy is 16.4, because the cap is 18 and individuals eat until they exceed it. Starvation deaths may arrive suddenly, once the energy stored in the population is drawn down.
+## 2. Interpretations
+- **The population is not frozen, and the lack of births is not a defect.** Only 2 of the 7 adult females are pregnant, and the last births were at least 94 days before the window (270 minus 94 is 176 days since conception of the nearer pregnancy). Births in a 30-day window are expected to be rare with this few adults.
+- **Food is fully depleted and is the binding constraint.** The population is at the carrying capacity set by regeneration. Adults consume roughly 2.5 units per day, about 10 energy per day at efficiency 1. Upkeep for 45 agents is roughly 10 energy per day (0.22 each), plus a small pregnancy cost. Intake and costs are in balance.
+- **Energy is bounded above by the code, not by ecology.** Agents eat only if energy is below 18. Mean energy of 17.6 reflects a hard cap and near-saturation, not surplus.
+- **Energy is highly unequal in access, not in level.** Min energy swings sharply, including jumps from 9.2 to 12.6 on day 14229. The likely explanation is a death-free event where one low-energy agent eats, but the record cannot confirm this.
+- **Constant trait statistics are expected.** Traits change only at birth, so with no births and no deaths they cannot change. This is not evidence of no evolution.
 
-## 3. Weaknesses in the model (design risks)
-- **Hard-coded outcomes:**
-  - The mating rule is a fixed probability, capped at 0.025.
-  - Mobility has no functional effect on foraging. Movement is a random walk and food is a global pool, with no spatial location, so mobility costs nothing and gains nothing. That trait is pure drift.
-  - Fertility is a stand-in for fitness and is the only evolving trait that matters directly for reproduction.
-  - Efficiency is selected for strongly. The trait multiplies energy intake directly, so it will rise without trade-offs.
-- **No competition or cooperation is possible.** The shared pool has no spatial access, so there is no contest for food. Cooperation and competition strategies cannot be expressed, which conflicts with the vision. Organisms have no behaviour to evolve.
-- **Only mothers' genomes are inherited.** The child is mutated from the mother's genome alone, and the father contributes nothing genetically. This is not sexual recombination, so it is simply asexual inheritance from mothers with a sex label attached.
-- **Extra energy is created.** A newborn receives 3.0 energy from the mother, which is a fair transfer. However, a pregnancy that ends below the energy threshold (BIRTH_ENERGY + 1) silently ends with no child. The energy spent is lost, and the event is not recorded.
-- **Feeding order is random and feeding is capped at 1 unit per agent per day.** This creates scramble competition without any heritable behaviour.
-- **Energy is capped only through the feeding threshold (18).** It is not a true storage cap, because the last bite can push energy above 18.
-- **Seed control:** the per-day RNG is derived from seed and day, which is good for reproducibility. The initial founders are also seeded.
+## 3. Hypotheses (untested)
+- **H1:** Selection on efficiency is weak, because agents eat only up to an energy of 18 and food is shared randomly.
+- **H2:** Fertility is nearly neutral. Conception probability is capped at 0.025 and usually about 0.003, and energy gates reproduction only at 8, which is rarely binding.
+- **H3:** Mobility is likely neutral or random, because movement costs nothing and food is a global pool.
 
-## 4. Confounders and missing measures
-- There are no records of births by maternal trait, or lifetime reproductive success by genotype, so selection cannot be separated from drift.
-- Mobility variance is large relative to the others, and it is neutral by design.
-- We need to log the following: conception attempts and failures, pregnancies aborted by low energy, energy budget flows (intake, upkeep, pregnancy costs, transfers), age at death, and a lineage record.
-- A single seed gives no replication.
-- The data window is 30 days of a 38-year run. Longer time series are needed for population dynamics.
+## 4. Assessment against the evolution-first vision
+**Supports:** Organisms are simple, and there is no language or cognition. Energy is scarce and there are maintenance, gestation and birth costs. Mutation and inheritance exist, and lifecycle timers follow the configured values.
 
-## 5. Hypotheses
-- **H1:** The maturation wave will raise the population above carrying capacity (about 47), followed by starvation-driven decline and oscillation.
-- **H2:** Efficiency mean will rise over generations under scarcity, while mobility stays neutral and drifts.
-- **H3:** The male-skewed adult ratio limits births only weakly, since a single adult male can only pair one-to-one per day.
+**Risks hard-coding or weak evolution:**
+1. **Food is a single global pool with no space.** Position and mobility do not affect foraging, so the mobility gene is decorative. There is no spatial niche, competition or cooperation.
+2. **Mobility has no energy cost and no benefit.** It will drift and is not evolving adaptively.
+3. **Fertility is not costly.** Higher fertility has no trade-off.
+4. **Inheritance is uniparental.** The child's genome is the mother's, mutated, and the father's genome is ignored. This is a hard-coded simplification that should be recorded.
+5. **Energy is not paid for mobility, and the feeding cap of 18 is arbitrary.** Fixed feeding amounts, a fixed eating threshold and a fixed 2.5 regeneration rate all hard-code the ecology. That is acceptable if recorded.
+6. **Mate matching is pairwise by list position** and is random. There is no mate choice, so cooperation or competition is not possible as a strategy.
+7. Learning is absent. The vision lists it, but it is not yet implemented.
+
+## 5. Confounders and limitations
+- **Only one seed**, with a 30-day window on a 39-year run. No conclusions on selection are possible from this.
+- The 30-day window shows no variation in the quantities of interest.
+- **Missing measures:**
+  - Lifetime reproductive success by genotype.
+  - Selection differentials for each trait.
+  - Energy intake per agent.
+  - Birth, death and starvation counts over decades.
+  - Generation depth.
+  - Age structure.
+  - Counts of births that fail because the mother has energy below 4.
+  - Reasons for pregnancy termination.
+- **Possible defect worth checking:** in the birth code, if the mother's energy is below `BIRTH_ENERGY + 1`, the pregnancy is silently cleared with no child and no record. That is a hidden loss not captured in the statistics. Also, `_agent` is called with a non-`None` genome and draws `rng.choice` for sex. Sex of offspring is therefore drawn from the same RNG stream as other events. This is fine but should be noted for reproducibility.
+- Note that the protocol says to record environmental energy changes. Food regeneration is a constant here, and a record of it exists in the parameters.
 
 ## 6. Recommendations
-1. **Wait.** Do not change any rules now. The wave is a natural experiment and the baseline should be recorded.
-2. **Add logging only (no rule changes):** energy flows, aborted pregnancies, deaths with age and genotype, and per-individual fitness. Write the food and energy rules into the run record.
-3. **Postpone** spatial foraging, cognition, communication and learning until baseline dynamics are understood. Do not add intelligence or social features yet.
-4. **Later, in layers:** spatial, patchy food, so mobility gains a cost and a benefit. This also enables competition and cooperation as evolvable strategies. Sexual recombination comes after that. Related established work worth reading: Tierra, Avida, Polyworld, and Lotka–Volterra/logistic carrying-capacity theory.
+**Do now (cheap):**
+1. Log the failed-birth count and per-run energy inflow and outflow. This is accounting, not a mechanics change.
+2. Record the seed, code revision and parameter set with each run.
+3. Run multiple seeds for the same configuration before interpreting trait drift.
 
-## 7. One experiment
-**Question:** Does the population overshoot, and does selection act on efficiency?
-- **Design:** run the unchanged model to year 60 across 10 seeds (including 20261205), with the added logging only.
-- **Prediction:** population peaks above 55 within 2 years of the maturation wave, then declines. Starvation deaths are greater than 0 in at least 8 of 10 seeds. Mean efficiency rises by at least 0.03 from the year-38 value, while mobility mean changes by less than its seed-to-seed spread.
-- **Falsified if:** there are no starvation deaths in more than 3 seeds, or efficiency does not rise.
-- **Cost:** low, since it is pure Python with no API use.
+**Build next, in order:**
+1. Make space matter: local food patches with local regeneration, so that mobility carries both cost and benefit.
+2. Add a metabolic cost to mobility and to fertility, so that trade-offs exist.
+3. Sexual recombination of the parental genomes.
 
-## 8. Funding (with uncertainty)
-I cannot verify current deadlines or terms from the supplied data, so the Director should check each one before acting. Nothing has been applied for.
-- **Cloud credit programmes:** the major providers (AWS, Google Cloud, Microsoft Azure) operate startup and research credit schemes. Eligibility is often tied to a company, a university affiliation or an accelerator, so an individual hobbyist project may not qualify. Current terms need to be checked.
-- **Academic partnership:** an artificial-life group could co-host the project. This is the route most likely to unlock grants. Effort: medium, and it needs a short write-up and results from the multi-seed experiment above.
-- **Community support:** GitHub Sponsors or Open Collective for an open-source repository. Effort is low, but income is uncertain.
-- **Realistically:** this simulation is pure Python and cheap to run, so the compute need is modest. The best use of effort is to keep costs low and build a reproducible evidence base before seeking money.
-- **Evidence needed for any application:** a multi-seed result, a public repository, a cost log and a clear roadmap.
-- The Director approves all applications and spending.
+**Postpone:** communication, learning, cognition and social structure, until a baseline shows heritable fitness differences.
+
+## 7. One next experiment
+**Question:** Does the mobility trait do anything at all under the present rules?
+
+**Change one factor only:** add a spatial food grid in which food regenerates locally, with all other parameters and total regeneration unchanged. Keep the current global-pool model as the control. Run 10 seeds each for 100 years.
+
+**Prediction:** under the global pool, mobility drift will be neutral, with mean change within that expected from random drift. Under the spatial grid, mean mobility will shift consistently in one direction across seeds.
+
+**Measurable outcome:** change in mean mobility between year 0 and year 100, across seeds, for each condition. Support for the prediction is a directional shift in most of the 10 spatial seeds, beyond the control's spread.
+
+A cost-effective route is to run this on the free GitHub Actions minutes already in use.
+
+## 8. Funding
+I cannot verify current deadlines or eligibility here, so check each before the Director decides. Nothing has been submitted.
+- **Cloud credits:** Google Cloud, AWS and Microsoft Azure run research and startup credit programmes. Terms change, so verify them directly.
+- **Anthropic** has an external researcher access programme for API credits. Verify whether it is currently open.
+- **University partnership:** an artificial-life or complex-systems group could co-supervise and provide compute. This needs a one-page summary and a reproducible baseline, so the multi-seed baseline comes first.
+- **Community:** open-source sponsorship such as GitHub Sponsors is low-effort but unlikely to produce much until there are results.
+- **Evidence needed for any application:** the recorded baseline, a reproducible repository and a clear cost log. The Director must approve any submission.
+
+The current model costs very little to run, so funding is not the bottleneck. Scientific design is.
